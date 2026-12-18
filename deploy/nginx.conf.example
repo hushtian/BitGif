@@ -1,0 +1,30 @@
+# /etc/nginx/sites-available/bitgif
+# 启用：sudo ln -s /etc/nginx/sites-available/bitgif /etc/nginx/sites-enabled/bitgif
+#      sudo nginx -t && sudo systemctl reload nginx
+#
+# 图片在浏览器里处理，不经过这里。AI 只接收一句短文本。
+
+server {
+    listen 80;
+    server_name meme.example.com;
+
+    client_max_body_size 1m;
+
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 120s;
+        proxy_send_timeout 120s;
+    }
+}
+
+# HTTPS（可选，域名已经解析到这台机器之后）：
+#   sudo apt install -y certbot python3-certbot-nginx
+#   sudo certbot --nginx -d meme.example.com
+#
+# 使用上面这份反代时，在项目 .env 里加上 TRUST_PROXY=1，然后：
+#   docker compose up -d --force-recreate

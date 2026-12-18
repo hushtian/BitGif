@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#14120e">
+  <meta name="description" content="在浏览器里把照片变成复古像素头像，或做一张会动的吐槽表情包。">
+  <title>BitGif · 像素头像与表情包</title>
+  <link rel="icon" href="/favicon.ico" type="image/svg+xml">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #14120e;
+      --panel: #221e18;
+      --ink: #f4ecdc;
+      --muted: #b7a790;
+      --line: #3a3228;
+      --green: #c6f54e;
+      --pink: #ff5d8f;
+      --cyan: #7af0ff;
+      --amber: #ffb000;
+      --shadow: #000;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", "WenQuanYi Micro Hei", sans-serif;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(rgba(198, 245, 78, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(198, 245, 78, 0.035) 1px, transparent 1px);
+      background-size: 16px 16px;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+    button, input, select { font: inherit; color: inherit; }
+    button { touch-action: manipulation; }
+    .wrap { width: min(1120px, calc(100% - 20px)); margin: 0 auto; padding: 18px 0 48px; }
+    header { display: flex; justify-content: space-between; gap: 16px; align-items: flex-end; margin-bottom: 16px; }
+    .brand { display: flex; gap: 12px; align-items: center; }
+    .logo { width: 42px; height: 42px; flex: none; image-rendering: pixelated; }
+    h1 { font-size: 28px; line-height: 1; margin: 0 0 6px; letter-spacing: 0.04em; }
+    h2 { font-size: 15px; margin: 0 0 10px; color: var(--muted); font-weight: 700; }
+    p { margin: 0; }
+    .lede { color: var(--muted); font-size: 14px; }
+    .pill {
+      border: 3px solid var(--shadow);
+      background: #2a261f;
+      box-shadow: 4px 4px 0 var(--shadow);
+      padding: 8px 10px;
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+    .tabs button, .btn, .segment button, .preset, .chip {
+      border: 3px solid var(--shadow);
+      background: #2a261f;
+      box-shadow: 4px 4px 0 var(--shadow);
+      min-height: 44px;
+      cursor: pointer;
+    }
+    .tabs button { font-weight: 800; font-size: 15px; padding: 10px 8px; }
+    .tabs button[aria-selected="true"], .segment button[aria-checked="true"], .preset[aria-checked="true"] {
+      background: var(--green);
+      color: #17200a;
+    }
+    .btn {
+      font-weight: 800;
+      padding: 10px 12px;
+      background: var(--green);
+      color: #17200a;
+    }
+    .btn.secondary { background: #2a261f; color: var(--ink); }
+    .btn:disabled, .segment button:disabled { opacity: 0.55; cursor: wait; }
+    .btn:active, .tabs button:active, .preset:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--shadow); }
+    .layout { display: grid; gap: 16px; }
+    .stage, .controls {
+      background: var(--panel);
+      border: 3px solid var(--shadow);
+      box-shadow: 8px 8px 0 var(--shadow);
+      padding: 14px;
+    }
+    .bezel { width: fit-content; max-width: 100%; margin: 0 auto; display: flex; background: #0c0b09; border: 4px solid #2c261e; }
+    .bezel canvas { width: auto; max-width: 100%; height: auto; display: block; image-rendering: pixelated; image-rendering: crisp-edges; background: #0c0b09; }
+    .meta, .note, footer { color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .meta { margin: 8px 0; min-height: 1.4em; }
+    .note { min-height: 1.4em; margin-top: 8px; }
+    .stack { display: grid; gap: 12px; }
+    .field { display: grid; gap: 6px; font-size: 14px; font-weight: 700; }
+    .field input[type="text"], .field select, .field input[type="color"] {
+      width: 100%;
+      min-height: 44px;
+      background: #14110e;
+      border: 3px solid var(--shadow);
+      padding: 8px 10px;
+      font-size: 16px;
+    }
+    input[type="range"] { width: 100%; height: 32px; accent-color: var(--green); }
+    .check { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; }
+    .check input { width: 20px; height: 20px; accent-color: var(--green); }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .segment { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .segment button { padding: 8px 6px; font-weight: 800; }
+    .palettes { display: grid; gap: 8px; }
+    .palette {
+      display: grid;
+      grid-template-columns: 72px 1fr;
+      gap: 8px;
+      align-items: center;
+      text-align: left;
+      padding: 6px;
+      border: 3px solid var(--shadow);
+      background: #2a261f;
+      box-shadow: 4px 4px 0 var(--shadow);
+      min-height: 44px;
+      cursor: pointer;
+      font-weight: 800;
+    }
+    .palette[aria-checked="true"] { outline: 3px solid var(--green); outline-offset: 2px; }
+    .swatch { display: flex; height: 22px; border: 2px solid #000; }
+    .swatch i { flex: 1; display: block; }
+    .presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .preset { padding: 4px; display: grid; gap: 2px; justify-items: center; }
+    .preset canvas { width: 100%; height: auto; image-rendering: pixelated; background: #0c0b09; }
+    .preset span { font-size: 12px; font-weight: 800; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip { width: 36px; height: 36px; min-height: 36px; padding: 0; box-shadow: 3px 3px 0 #000; }
+    .chip[aria-checked="true"] { outline: 3px solid var(--ink); outline-offset: 2px; }
+    .dropzone {
+      position: relative;
+      display: grid;
+      gap: 4px;
+      place-items: center;
+      text-align: center;
+      min-height: 128px;
+      padding: 16px;
+      border: 3px dashed #6d6252;
+      background: #18150f;
+    }
+    .dropzone.hot { border-color: var(--green); background: #22280f; }
+    .dropzone strong { font-size: 16px; }
+    .dropzone span, .dropzone small { color: var(--muted); }
+    .dropzone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+    footer { margin-top: 18px; }
+    .toast {
+      position: fixed;
+      left: 50%;
+      top: 14px;
+      transform: translateX(-50%);
+      max-width: min(92vw, 420px);
+      background: var(--green);
+      color: #17200a;
+      border: 3px solid #000;
+      box-shadow: 4px 4px 0 #000;
+      padding: 10px 12px;
+      font-weight: 800;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 40;
+    }
+    .toast.show { opacity: 1; }
+    .modal { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); display: grid; place-items: center; padding: 16px; z-index: 30; }
+    .modal[hidden] { display: none; }
+    .sheet { width: min(100%, 440px); background: var(--panel); border: 3px solid #000; box-shadow: 8px 8px 0 #000; padding: 14px; display: grid; gap: 10px; }
+    .sheet img { width: 100%; height: auto; image-rendering: pixelated; background: #0c0b09; }
+    .sheet h3 { margin: 0; }
+    :focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+    @media (min-width: 960px) {
+      .layout { grid-template-columns: 380px minmax(0, 1fr); align-items: start; }
+      .controls { order: 1; }
+      .stage { order: 2; position: sticky; top: 12px; }
+      header { align-items: center; }
+    }
+    @media (max-width: 720px) {
+      h1 { font-size: 24px; }
+      header { flex-direction: column; align-items: flex-start; }
+      .pill { white-space: normal; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .toast { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 16 16" aria-hidden="true">
+          <rect width="16" height="16" fill="#14120e"/>
+          <rect x="1" y="1" width="6" height="6" fill="#c6f54e"/>
+          <rect x="9" y="1" width="6" height="6" fill="#ff5d8f"/>
+          <rect x="1" y="9" width="6" height="6" fill="#7af0ff"/>
+          <rect x="9" y="9" width="6" height="6" fill="#ffb000"/>
+        </svg>
+        <div>
+          <h1>BitGif</h1>
+          <p class="lede">照片变像素头像，一句话做成吐槽表情包</p>
+        </div>
+      </div>
+      <div class="pill" id="aiStatus">正在确认 AI…</div>
+    </header>
+
+    <nav class="tabs" aria-label="功能模式">
+      <button type="button" id="tabAvatar" aria-selected="true">模式 A · 像素头像</button>
+      <button type="button" id="tabMeme" aria-selected="false">模式 B · 表情包工坊</button>
+    </nav>
+
+    <section id="panelAvatar">
+      <div class="layout">
+        <div class="stage">
+          <h2>预览 · 导出的就是这张图</h2>
+          <div class="bezel"><canvas id="avatarCanvas" width="512" height="512"></canvas></div>
+          <p class="meta" id="avatarMeta"></p>
+          <div class="row-2">
+            <button type="button" class="btn" id="saveAvatar">下载 PNG</button>
+            <button type="button" class="btn secondary" id="resetSample">恢复示例</button>
+          </div>
+        </div>
+        <div class="controls stack">
+          <label class="dropzone" id="dropzone">
+            <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" aria-label="上传 JPG、PNG 或 WebP">
+            <strong>点击或拖入照片</strong>
+            <span>JPG、PNG、WebP · 只在这台设备上处理</span>
+          </label>
+          <button type="button" class="btn secondary" id="camBtn">用相机拍一张</button>
+          <input id="camInput" type="file" accept="image/*" capture="environment" hidden>
+
+          <div class="field">
+            <span>像素块 <strong id="blockVal">8</strong> px</span>
+            <input id="blockRange" type="range" min="2" max="24" value="8" aria-label="像素块大小">
+          </div>
+
+          <div class="palettes" role="radiogroup" aria-label="复古配色" id="palettes">
+            <button type="button" class="palette" data-palette="original" aria-checked="true">
+              <span class="swatch"><i style="background:#e39a74"></i><i style="background:#6eb6ff"></i><i style="background:#3c6dff"></i><i style="background:#6f8f4e"></i></span>
+              原色像素
+            </button>
+            <button type="button" class="palette" data-palette="gameboy" aria-checked="false">
+              <span class="swatch"><i style="background:#0f380f"></i><i style="background:#306230"></i><i style="background:#8bac0f"></i><i style="background:#9bbc0f"></i></span>
+              Game Boy 绿
+            </button>
+            <button type="button" class="palette" data-palette="fc" aria-checked="false">
+              <span class="swatch"><i style="background:#f83800"></i><i style="background:#f8d878"></i><i style="background:#00a800"></i><i style="background:#3cbcfc"></i></span>
+              FC / 8-bit
+            </button>
+            <button type="button" class="palette" data-palette="cyber" aria-checked="false">
+              <span class="swatch"><i style="background:#120018"></i><i style="background:#78008c"></i><i style="background:#ff2a6d"></i><i style="background:#05d9e8"></i></span>
+              赛博霓虹
+            </button>
+          </div>
+
+          <label class="check"><input id="crtToggle" type="checkbox"> CRT 扫描线</label>
+          <label class="check"><input id="squareToggle" type="checkbox"> 方形裁切（做头像）</label>
+          <p class="note">先用示例人像试滤镜。上传后只替换这一张，不会送到服务器。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="panelMeme" hidden>
+      <div class="layout">
+        <div class="stage">
+          <h2>预览 · 动态效果会在这里循环</h2>
+          <div class="bezel" id="memeBezel"><canvas id="memeCanvas" width="512" height="512"></canvas></div>
+          <p class="meta" id="exportNote">静止时导出 4 帧 GIF，看起来就是一张图。</p>
+          <div class="row-2">
+            <button type="button" class="btn" id="savePng">下载 PNG</button>
+            <button type="button" class="btn secondary" id="saveGif">下载 GIF</button>
+          </div>
+        </div>
+        <div class="controls stack">
+          <form id="sentenceForm" class="stack">
+            <label class="field">想吐槽的那句话
+              <input id="sentence" type="text" maxlength="80" placeholder="例如：周一不想上班" value="周一不想上班" autocomplete="off" enterkeyhint="send">
+            </label>
+            <div class="row-2">
+              <button type="submit" class="btn" id="aiCaption">帮我想文案</button>
+              <button type="button" class="btn secondary" id="aiImage">帮我配图</button>
+            </div>
+          </form>
+          <p class="note" id="aiNote"></p>
+
+          <div class="segment" role="radiogroup" aria-label="底图来源">
+            <button type="button" id="usePreset" aria-checked="true">预设底图</button>
+            <button type="button" id="useMine" aria-checked="false">我的图片</button>
+          </div>
+          <div class="presets" id="presetGrid"></div>
+          <div class="row-2">
+            <button type="button" class="btn secondary" id="memeUpload">上传图片</button>
+            <button type="button" class="btn secondary" id="memeCam">拍照做底图</button>
+          </div>
+          <input id="memeFile" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden>
+          <input id="memeCamInput" type="file" accept="image/*" capture="environment" hidden>
+
+          <label class="field">顶部文字
+            <input id="topText" type="text" maxlength="40" value="周一开战" autocomplete="off">
+          </label>
+          <label class="field">底部吐槽
+            <input id="bottomText" type="text" maxlength="40" value="人在工位，魂在被窝" autocomplete="off">
+          </label>
+          <div class="field">
+            <span>字号 <strong id="sizeVal">52</strong></span>
+            <input id="fontSize" type="range" min="32" max="78" value="52" aria-label="字体大小">
+          </div>
+          <div class="chips" id="colorChips" role="radiogroup" aria-label="文字颜色"></div>
+          <label class="field">自定义颜色
+            <input id="colorInput" type="color" value="#fff6e4">
+          </label>
+          <label class="check"><input id="strokeToggle" type="checkbox" checked> 加粗描边</label>
+          <label class="check"><input id="pixelTextToggle" type="checkbox"> 像素字</label>
+
+          <div class="segment" id="effects" role="radiogroup" aria-label="动态效果">
+            <button type="button" data-effect="still" aria-checked="true">静止</button>
+            <button type="button" data-effect="blink" aria-checked="false">文字闪烁</button>
+            <button type="button" data-effect="shake" aria-checked="false">画面抖动</button>
+            <button type="button" data-effect="scan" aria-checked="false">扫描线滚动</button>
+          </div>
+          <div class="field" id="speedWrap" hidden>
+            <span>速度 <strong id="speedVal">10</strong></span>
+            <input id="speedRange" type="range" min="6" max="18" value="10" aria-label="动画速度">
+          </div>
+
+          <label class="check"><input id="memePixel" type="checkbox"> 给底图叠像素滤镜</label>
+          <div class="field">
+            <span>滤镜颗粒 <strong id="memeBlockVal">8</strong> px</span>
+            <input id="memeBlock" type="range" min="4" max="20" value="8" disabled aria-label="底图像素块">
+          </div>
+          <label class="field">滤镜配色
+            <select id="memePalette" disabled>
+              <option value="original">原色像素</option>
+              <option value="gameboy">Game Boy 绿</option>
+              <option value="fc">FC / 8-bit</option>
+              <option value="cyber">赛博霓虹</option>
+            </select>
+          </label>
+          <label class="check"><input id="memeCrt" type="checkbox"> 静态 CRT 扫描线</label>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      照片和表情包都在这台设备上合成。只有点击「帮我想文案」或「帮我配图」时，你写的那句话会发给自己的服务器。密钥不会出现在网页里。
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status"></div>
+  <div id="modal" class="modal" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h3 id="modalTitle">可以保存了</h3>
+      <img id="modalImg" alt="导出的表情包或头像">
+      <a class="btn" id="modalLink" href="#" download>保存文件</a>
+      <button type="button" class="btn secondary" id="modalShare" hidden>用系统分享</button>
+      <p class="note">手机如果没有开始下载，请长按图片保存。</p>
+      <button type="button" class="btn secondary" id="modalClose">关闭</button>
+    </div>
+  </div>
+
+  <script src="/assets/omggif.js"></script>
+  <script>
+    "use strict";
+
+    function S() { return memeCanvas.width || 512; }
+
+    function fitEdge(canvas) {
+      const stage = canvas.closest(".stage");
+      const width = stage ? stage.clientWidth - 40 : canvas.parentElement.clientWidth;
+      const room = Math.max(220, Math.floor(window.innerHeight - 300));
+      if (!width || width < 80) return Math.min(480, room);
+      return Math.max(220, Math.min(520, width, room));
+    }
+
+    function placeCanvas(canvas) {
+      canvas.style.width = canvas.width + "px";
+      canvas.style.height = canvas.height + "px";
+    }
+    const FONT = '"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei","WenQuanYi Micro Hei",sans-serif';
+    const INK = "#1b1422";
+    const SKIN = "#ffd0b4";
+    const HAIR = "#3a2a24";
+
+    const FC = [
+      [20, 16, 18], [252, 252, 252], [188, 188, 188], [116, 116, 116],
+      [248, 56, 0], [248, 148, 88], [248, 216, 120], [136, 20, 0],
+      [240, 208, 176], [92, 52, 24], [0, 168, 0], [88, 216, 84],
+      [0, 88, 32], [0, 88, 248], [60, 188, 252], [0, 40, 136],
+      [104, 68, 252], [184, 68, 232], [248, 120, 200], [0, 148, 148]
+    ];
+    const GB = [[15, 56, 15], [48, 98, 48], [139, 172, 15], [155, 188, 15]];
+    const CYBER_COOL = [[8, 0, 24], [48, 0, 80], [120, 0, 140], [255, 42, 109], [5, 217, 232], [220, 250, 255]];
+    const CYBER_WARM = [[18, 0, 16], [80, 0, 40], [180, 0, 70], [255, 42, 109], [255, 140, 190], [255, 236, 250]];
+    const TEXT_COLORS = ["#fff6e4", "#ffe56a", "#c6f54e", "#7af0ff", "#ff5d8f", "#ffb000", "#1b1422"];
+    const PRESET_ORDER = [
+      ["monday", "周一"], ["work", "打工"], ["fish", "摸鱼"],
+      ["blank", "无语"], ["angry", "生气"], ["happy", "开心"],
+      ["cat", "猫猫"], ["dog", "狗狗"], ["neon", "赛博"]
+    ];
+
+    const avatar = { source: null, sample: true, block: 8, palette: "original", crt: false, square: false };
+    const meme = {
+      source: "preset", preset: "monday", image: null, imageToken: 0,
+      top: "周一开战", bottom: "人在工位，魂在被窝", fontSize: 52, color: "#fff6e4",
+      stroke: true, pixelText: false, effect: "still", speed: 10,
+      pixelate: false, block: 8, palette: "original", crt: false
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const avatarCanvas = $("avatarCanvas");
+    const memeCanvas = $("memeCanvas");
+    const memeCtx = memeCanvas.getContext("2d", { willReadFrequently: true });
+    const baseCanvas = document.createElement("canvas");
+    baseCanvas.width = 512;
+    baseCanvas.height = 512;
+    const avatarWork = document.createElement("canvas");
+    const memeWork = document.createElement("canvas");
+    let baseStamp = "";
+    let previewTimer = 0;
+    let exporting = false;
+    let toastTimer = 0;
+    let lastBlob = null;
+    let lastUrl = "";
+
+    function toast(message) {
+      const el = $("toast");
+      el.textContent = message;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 3400);
+    }
+
+    function sourceSize(source) {
+      return { w: source.naturalWidth || source.width, h: source.naturalHeight || source.height };
+    }
+
+    function lum(r, g, b) { return 0.299 * r + 0.587 * g + 0.114 * b; }
+
+    function mapColor(r, g, b, name) {
+      if (name === "gameboy") {
+        const y = lum(r, g, b);
+        return GB[y < 55 ? 0 : y < 115 ? 1 : y < 185 ? 2 : 3];
+      }
+      if (name === "cyber") {
+        const y = lum(r, g, b) / 255;
+        const steps = [0, 0.22, 0.4, 0.58, 0.76, 0.9];
+        let index = 0;
+        for (let i = 0; i < steps.length; i++) if (y >= steps[i]) index = i;
+        return (b >= r ? CYBER_COOL : CYBER_WARM)[index];
+      }
+      if (name === "fc") return nearest(r, g, b, FC);
+      return [r, g, b];
+    }
+
+    function nearest(r, g, b, palette) {
+      let best = palette[0];
+      let bestD = Infinity;
+      for (let i = 0; i < palette.length; i++) {
+        const color = palette[i];
+        const dr = r - color[0];
+        const dg = g - color[1];
+        const db = b - color[2];
+        const dist = dr * dr + dg * dg + db * db;
+        if (dist < bestD) { bestD = dist; best = color; }
+      }
+      return best;
+    }
+
+    function applyPalette(context, name) {
+      const image = context.getImageData(0, 0, context.canvas.width, context.canvas.height);
+      const data = image.data;
+      for (let i = 0; i < data.length; i += 4) {
+        const color = mapColor(data[i], data[i + 1], data[i + 2], name);
+        data[i] = color[0];
+        data[i + 1] = color[1];
+        data[i + 2] = color[2];
+      }
+      context.putImageData(image, 0, 0);
+    }
+
+    function scanlines(context, width, height, phase, gap, thickness) {
+      const thick = Math.max(1, thickness || 1);
+      const step = Math.max(thick + 2, gap || 4);
+      context.fillStyle = "rgba(0,0,0,0.45)";
+      const start = ((phase % step) + step) % step;
+      for (let y = start; y < height; y += step) context.fillRect(0, y, width, thick);
+    }
+
+    function work(canvas, width, height) {
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      context.clearRect(0, 0, width, height);
+      return context;
+    }
+
+    function avatarPlan(maxEdge, block) {
+      const size = sourceSize(avatar.source);
+      let sx = 0, sy = 0, sw = size.w, sh = size.h;
+      if (avatar.square) {
+        const side = Math.min(sw, sh);
+        sx = (sw - side) / 2;
+        sy = (sh - side) / 2;
+        sw = side;
+        sh = side;
+      }
+      const scale = Math.min(1, maxEdge / Math.max(sw, sh));
+      let gridW = Math.max(1, Math.round((sw * scale) / block));
+      let gridH = Math.max(1, Math.round((sh * scale) / block));
+      while (gridW * block > maxEdge && gridW > 1) gridW -= 1;
+      while (gridH * block > maxEdge && gridH > 1) gridH -= 1;
+      return { sx, sy, sw, sh, gridW, gridH, block };
+    }
+
+    function paintAvatar(canvas, plan, lineScale) {
+      const small = work(avatarWork, plan.gridW, plan.gridH);
+      small.imageSmoothingEnabled = true;
+      small.imageSmoothingQuality = "high";
+      small.drawImage(avatar.source, plan.sx, plan.sy, plan.sw, plan.sh, 0, 0, plan.gridW, plan.gridH);
+      if (avatar.palette !== "original") applyPalette(small, avatar.palette);
+      const block = plan.block * lineScale;
+      canvas.width = plan.gridW * block;
+      canvas.height = plan.gridH * block;
+      const context = canvas.getContext("2d");
+      context.imageSmoothingEnabled = false;
+      context.drawImage(avatarWork, 0, 0, canvas.width, canvas.height);
+      if (avatar.crt) {
+        const gap = Math.max(3, Math.round(avatar.block / 2)) * lineScale;
+        scanlines(context, canvas.width, canvas.height, 0, gap, lineScale);
+      }
+    }
+
+    function renderAvatar() {
+      if (!avatar.source) return;
+      avatar.plan = avatarPlan(fitEdge(avatarCanvas), avatar.block);
+      paintAvatar(avatarCanvas, avatar.plan, 1);
+      placeCanvas(avatarCanvas);
+      const kind = avatar.sample ? " · 示例人像" : "";
+      $("avatarMeta").textContent = "预览 " + avatarCanvas.width + " × " + avatarCanvas.height
+        + " · 下载 " + (avatarCanvas.width * 2) + " × " + (avatarCanvas.height * 2)
+        + " · 色块 " + avatar.block + "px" + kind;
+    }
+
+    let avatarFrame = 0;
+    function scheduleAvatar() {
+      cancelAnimationFrame(avatarFrame);
+      avatarFrame = requestAnimationFrame(renderAvatar);
+    }
+
+    function makeSample() {
+      const canvas = document.createElement("canvas");
+      canvas.width = 720;
+      canvas.height = 720;
+      const g = canvas.getContext("2d");
+      const sky = g.createLinearGradient(0, 0, 0, 720);
+      sky.addColorStop(0, "#6eb6ff");
+      sky.addColorStop(0.55, "#ffd0a4");
+      sky.addColorStop(1, "#6f8f4e");
+      g.fillStyle = sky;
+      g.fillRect(0, 0, 720, 720);
+      g.fillStyle = "#ffe08a";
+      g.beginPath();
+      g.arc(560, 120, 64, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = "#3f6b34";
+      g.beginPath();
+      g.ellipse(160, 650, 240, 90, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = "#2f6b3a";
+      g.beginPath();
+      g.ellipse(540, 670, 220, 80, 0, 0, Math.PI * 2);
+      g.fill();
+      const skin = g.createRadialGradient(330, 300, 30, 340, 360, 210);
+      skin.addColorStop(0, "#ffe6cf");
+      skin.addColorStop(1, "#e39a74");
+      g.fillStyle = skin;
+      g.beginPath();
+      g.arc(360, 370, 168, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = "#3a271f";
+      g.beginPath();
+      g.ellipse(360, 300, 190, 150, 0, Math.PI, 0);
+      g.fill();
+      g.fillRect(214, 280, 46, 150);
+      g.fillRect(458, 280, 46, 140);
+      g.fillStyle = "#fffaf4";
+      g.beginPath();
+      g.ellipse(300, 370, 34, 26, 0, 0, Math.PI * 2);
+      g.ellipse(420, 370, 34, 26, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = "#2a211c";
+      g.beginPath();
+      g.arc(308, 374, 13, 0, Math.PI * 2);
+      g.arc(428, 374, 13, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = "#fff";
+      g.fillRect(302, 368, 5, 5);
+      g.fillRect(422, 368, 5, 5);
+      g.strokeStyle = "#b85d4d";
+      g.lineWidth = 8;
+      g.lineCap = "round";
+      g.beginPath();
+      g.arc(360, 410, 62, 0.15 * Math.PI, 0.85 * Math.PI);
+      g.stroke();
+      g.fillStyle = "#3c6dff";
+      g.beginPath();
+      g.ellipse(360, 700, 220, 130, 0, Math.PI, 0);
+      g.fill();
+      return canvas;
+    }
+
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error("这张图没有读出来"));
+        image.src = src;
+      });
+    }
+
+    async function readPicture(file) {
+      if (!file) return null;
+      if (file.size > 12 * 1024 * 1024) throw new Error("图片请小于 12MB");
+      const type = (file.type || "").toLowerCase();
+      const name = (file.name || "").toLowerCase();
+      const typeOk = type === "image/jpeg" || type === "image/png" || type === "image/webp" || type === "image/jpg";
+      const extOk = /\.(jpe?g|png|webp)$/.test(name);
+      if ((type && !typeOk && !extOk) || (!type && name && !extOk)) throw new Error("请上传 JPG、PNG 或 WebP");
+      const url = URL.createObjectURL(file);
+      try {
+        return await loadImage(url);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    function useAvatar(image, sample) {
+      avatar.source = image;
+      avatar.sample = sample;
+      scheduleAvatar();
+    }
+
+    function pen(context, scale) {
+      return {
+        r(x, y, w, h, color) {
+          context.fillStyle = color;
+          context.fillRect(x * scale, y * scale, w * scale, h * scale);
+        }
+      };
+    }
+
+    function drawFace(p, x, y, kind) {
+      if (kind === "sleepy") {
+        p.r(x + 2, y + 5, 3, 1, INK);
+        p.r(x + 7, y + 5, 3, 1, INK);
+        p.r(x + 3, y + 8, 6, 1, "#d07a72");
+      } else if (kind === "flat") {
+        p.r(x + 2, y + 5, 2, 2, INK);
+        p.r(x + 8, y + 5, 2, 2, INK);
+        p.r(x + 2, y + 6, 1, 1, "#fff6ea");
+        p.r(x + 8, y + 6, 1, 1, "#fff6ea");
+        p.r(x + 3, y + 8, 6, 1, INK);
+        p.r(x + 11, y + 2, 1, 2, "#9ae7ff");
+        p.r(x + 12, y + 4, 1, 1, "#9ae7ff");
+      } else if (kind === "angry") {
+        p.r(x + 2, y + 4, 3, 1, INK);
+        p.r(x + 3, y + 3, 2, 1, INK);
+        p.r(x + 7, y + 3, 3, 1, INK);
+        p.r(x + 7, y + 4, 2, 1, INK);
+        p.r(x + 2, y + 5, 2, 2, INK);
+        p.r(x + 8, y + 5, 2, 2, INK);
+        p.r(x + 3, y + 8, 6, 2, "#e23d3d");
+      } else if (kind === "happy") {
+        p.r(x + 2, y + 5, 3, 1, INK);
+        p.r(x + 2, y + 4, 1, 1, INK);
+        p.r(x + 7, y + 5, 3, 1, INK);
+        p.r(x + 9, y + 4, 1, 1, INK);
+        p.r(x + 3, y + 8, 1, 1, "#d07a72");
+        p.r(x + 4, y + 9, 4, 1, "#d07a72");
+        p.r(x + 8, y + 8, 1, 1, "#d07a72");
+        p.r(x + 1, y + 7, 2, 1, "#ff9aaf");
+        p.r(x + 9, y + 7, 2, 1, "#ff9aaf");
+      } else {
+        p.r(x + 2, y + 5, 2, 2, INK);
+        p.r(x + 8, y + 5, 2, 2, INK);
+        p.r(x + 3, y + 5, 1, 1, "#fff6ea");
+        p.r(x + 9, y + 5, 1, 1, "#fff6ea");
+        p.r(x + 4, y + 8, 5, 1, INK);
+        p.r(x + 8, y + 7, 1, 1, INK);
+      }
+    }
+
+    function drawChibi(p, opt) {
+      p.r(0, 0, 32, 32, opt.bg);
+      p.r(0, 29, 32, 3, opt.floor);
+      if (opt.behind) opt.behind(p);
+      p.r(12, 24, 3, 4, opt.pants);
+      p.r(17, 24, 3, 4, opt.pants);
+      p.r(11, 27, 4, 2, INK);
+      p.r(17, 27, 4, 2, INK);
+      p.r(11, 16, 10, 9, opt.shirt);
+      p.r(14, 16, 4, 2, opt.collar || INK);
+      p.r(8, 17, 3, 6, opt.shirt);
+      p.r(21, 17, 3, 6, opt.shirt);
+      p.r(8, 22, 3, 2, SKIN);
+      p.r(21, 22, 3, 2, SKIN);
+      p.r(10, 6, 12, 11, SKIN);
+      p.r(10, 6, 12, 3, opt.hair || HAIR);
+      p.r(10, 9, 2, 3, opt.hair || HAIR);
+      p.r(20, 8, 2, 3, opt.hair || HAIR);
+      drawFace(p, 10, 6, opt.face);
+      if (opt.front) opt.front(p);
+    }
+
+    const PAINT = {
+      monday(p) {
+        drawChibi(p, {
+          bg: "#1a2040", floor: "#12182e", shirt: "#5d6a8a", pants: "#2a3148", face: "sleepy",
+          behind(q) {
+            q.r(1, 8, 8, 9, "#f4f1ea");
+            q.r(1, 8, 8, 2, "#e23d3d");
+            q.r(3, 12, 4, 1, INK);
+            q.r(3, 14, 3, 1, INK);
+            q.r(4, 3, 1, 1, "#fff6ea");
+            q.r(26, 4, 1, 1, "#fff6ea");
+          },
+          front(q) {
+            q.r(22, 18, 6, 8, "#f4f1ea");
+            q.r(23, 16, 4, 3, "#6b3a2a");
+            q.r(22, 15, 6, 2, "#f4f1ea");
+          }
+        });
+      },
+      work(p) {
+        drawChibi(p, {
+          bg: "#243044", floor: "#18202c", shirt: "#4d6dff", pants: "#2a241e", face: "sleepy",
+          behind(q) {
+            q.r(20, 3, 10, 7, "#101820");
+            q.r(21, 4, 8, 4, "#79f0ff");
+            q.r(22, 5, 3, 1, "#101820");
+          },
+          front(q) {
+            q.r(7, 22, 18, 5, "#6b4a30");
+            q.r(11, 18, 10, 5, "#101820");
+            q.r(12, 19, 8, 3, "#79f0ff");
+          }
+        });
+      },
+      fish(p) {
+        drawChibi(p, {
+          bg: "#143840", floor: "#0e2a30", shirt: "#2f9e8a", pants: "#1d4a44", face: "smirk",
+          behind(q) {
+            q.r(2, 6, 3, 1, "#9ae7ff");
+            q.r(6, 10, 2, 1, "#9ae7ff");
+            q.r(24, 6, 4, 1, "#9ae7ff");
+          },
+          front(q) {
+            q.r(22, 19, 8, 4, "#57d2c4");
+            q.r(29, 20, 2, 2, "#57d2c4");
+            q.r(23, 20, 1, 1, INK);
+            q.r(26, 21, 2, 1, "#fff6ea");
+          }
+        });
+      },
+      blank(p) {
+        drawChibi(p, {
+          bg: "#2a2438", floor: "#1c1828", shirt: "#6d5b86", pants: "#3a3148", face: "flat", hair: "#241c18"
+        });
+      },
+      angry(p) {
+        drawChibi(p, {
+          bg: "#3a1420", floor: "#2a0e16", shirt: "#ff5d4a", pants: "#4a2030", face: "angry",
+          front(q) {
+            q.r(6, 4, 2, 2, "#d7fff8");
+            q.r(5, 2, 2, 2, "#d7fff8");
+            q.r(24, 3, 2, 2, "#d7fff8");
+            q.r(25, 1, 2, 2, "#d7fff8");
+          }
+        });
+      },
+      happy(p) {
+        drawChibi(p, {
+          bg: "#2a2048", floor: "#1a1430", shirt: "#ffb000", pants: "#4a3418", face: "happy",
+          behind(q) {
+            q.r(3, 4, 2, 2, "#ffe56a");
+            q.r(26, 6, 2, 2, "#ffe56a");
+            q.r(5, 12, 1, 1, "#fff6ea");
+            q.r(27, 14, 1, 1, "#fff6ea");
+          }
+        });
+      },
+      cat(p) {
+        p.r(0, 0, 32, 32, "#241833");
+        p.r(0, 27, 32, 5, "#1a1228");
+        p.r(23, 3, 6, 6, "#ffe3a1");
+        p.r(26, 3, 3, 3, "#241833");
+        p.r(22, 20, 7, 2, "#f2c9a0");
+        p.r(27, 16, 2, 6, "#f2c9a0");
+        p.r(6, 18, 18, 8, "#f2c9a0");
+        p.r(6, 23, 18, 3, "#e7b48a");
+        p.r(8, 10, 14, 10, "#f2c9a0");
+        p.r(8, 6, 4, 5, "#f2c9a0");
+        p.r(18, 6, 4, 5, "#f2c9a0");
+        p.r(9, 7, 2, 3, "#ff8aa0");
+        p.r(19, 7, 2, 3, "#ff8aa0");
+        p.r(11, 13, 2, 3, INK);
+        p.r(17, 13, 2, 3, INK);
+        p.r(11, 13, 1, 1, "#fff6ea");
+        p.r(17, 13, 1, 1, "#fff6ea");
+        p.r(14, 16, 2, 1, "#ff6b8a");
+        p.r(4, 16, 4, 1, "#fff6ea");
+        p.r(20, 16, 4, 1, "#fff6ea");
+      },
+      dog(p) {
+        p.r(0, 0, 32, 32, "#1e2a22");
+        p.r(0, 27, 32, 5, "#15201a");
+        p.r(8, 22, 16, 5, "#e39a55");
+        p.r(6, 8, 5, 10, "#c47a3a");
+        p.r(19, 8, 5, 10, "#c47a3a");
+        p.r(8, 10, 14, 12, "#e39a55");
+        p.r(11, 14, 3, 3, INK);
+        p.r(17, 14, 3, 3, INK);
+        p.r(12, 14, 1, 1, "#fff6ea");
+        p.r(18, 14, 1, 1, "#fff6ea");
+        p.r(12, 18, 8, 4, "#f3d2a4");
+        p.r(15, 19, 2, 2, INK);
+        p.r(14, 22, 4, 3, "#ff6b8a");
+      },
+      neon(p) {
+        p.r(0, 0, 32, 32, "#120816");
+        p.r(2, 2, 5, 5, "#d7fff8");
+        p.r(4, 12, 6, 16, "#241433");
+        p.r(12, 7, 8, 21, "#1a0e28");
+        p.r(22, 13, 6, 15, "#2a1240");
+        const lights = [[5, 14], [7, 14], [5, 18], [7, 18], [5, 22], [7, 22], [13, 9], [16, 9], [13, 13], [16, 13], [13, 17], [16, 17], [13, 21], [16, 21], [23, 15], [25, 15], [23, 19], [25, 19], [23, 23], [25, 23]];
+        lights.forEach(([x, y], index) => p.r(x, y, 1, 2, index % 2 ? "#ff4d8d" : "#5df2ff"));
+        p.r(0, 28, 32, 1, "#ff4d8d");
+        p.r(0, 29, 32, 3, "#1a0a14");
+      }
+    };
+
+    function drawPreset(context, id, size) {
+      const scale = size / 32;
+      context.imageSmoothingEnabled = false;
+      context.clearRect(0, 0, size, size);
+      (PAINT[id] || PAINT.monday)(pen(context, scale));
+    }
+
+    function drawContain(context, image, size) {
+      context.fillStyle = "#14110e";
+      context.fillRect(0, 0, size, size);
+      const box = sourceSize(image);
+      const ratio = box.w / box.h;
+      let dw, dh;
+      if (ratio > 1) { dw = size; dh = size / ratio; }
+      else { dh = size; dw = size * ratio; }
+      context.imageSmoothingEnabled = true;
+      context.drawImage(image, (size - dw) / 2, (size - dh) / 2, dw, dh);
+    }
+
+    function pixelateCanvas(canvas, block, palette) {
+      const width = canvas.width;
+      const height = canvas.height;
+      const gridW = Math.max(1, Math.round(width / block));
+      const gridH = Math.max(1, Math.round(height / block));
+      const small = work(memeWork, gridW, gridH);
+      small.imageSmoothingEnabled = true;
+      small.drawImage(canvas, 0, 0, gridW, gridH);
+      if (palette !== "original") applyPalette(small, palette);
+      const context = canvas.getContext("2d");
+      context.imageSmoothingEnabled = false;
+      context.fillStyle = "#14110e";
+      context.fillRect(0, 0, width, height);
+      context.drawImage(memeWork, 0, 0, gridW * block, gridH * block);
+    }
+
+    function syncMemeSize() {
+      const edge = fitEdge(memeCanvas);
+      if (memeCanvas.width !== edge || memeCanvas.height !== edge) {
+        memeCanvas.width = edge;
+        memeCanvas.height = edge;
+        baseStamp = "";
+      }
+      if (baseCanvas.width !== edge || baseCanvas.height !== edge) {
+        baseCanvas.width = edge;
+        baseCanvas.height = edge;
+        baseStamp = "";
+      }
+      placeCanvas(memeCanvas);
+    }
+
+    function paintBase() {
+      const context = baseCanvas.getContext("2d", { willReadFrequently: true });
+      if (meme.source === "mine" && meme.image) drawContain(context, meme.image, S());
+      else drawPreset(context, meme.preset, S());
+      if (meme.pixelate) pixelateCanvas(baseCanvas, meme.block, meme.palette);
+    }
+
+    function ensureBase() {
+      const stamp = [S(), meme.source, meme.preset, meme.pixelate ? 1 : 0, meme.block, meme.palette, meme.imageToken].join("|");
+      if (stamp === baseStamp) return;
+      baseStamp = stamp;
+      paintBase();
+    }
+
+    function inkFor(hex) {
+      const raw = String(hex || "").replace("#", "");
+      const full = raw.length === 3 ? raw.split("").map((ch) => ch + ch).join("") : raw;
+      const value = parseInt(full, 16);
+      if (!full || Number.isNaN(value)) return INK;
+      const y = lum((value >> 16) & 255, (value >> 8) & 255, value & 255);
+      return y > 150 ? INK : "#fff6e4";
+    }
+
+    function wrapChars(context, text, maxWidth) {
+      const lines = [];
+      let line = "";
+      for (const ch of [...text]) {
+        const next = line + ch;
+        if (line && context.measureText(next).width > maxWidth) {
+          lines.push(line);
+          line = ch.trim() ? ch : "";
+        } else line = next;
+      }
+      if (line.trim()) lines.push(line);
+      return lines.length ? lines : [text];
+    }
+
+    function wrapText(context, text, maxWidth) {
+      if (context.measureText(text).width <= maxWidth) return [text];
+      const parts = text.split(/(?<=[，。！？、；：,.!?;:])/);
+      if (parts.length < 2) return wrapChars(context, text, maxWidth);
+      const lines = [];
+      let line = "";
+      for (const part of parts) {
+        const chunk = part.trim() ? part : "";
+        if (!chunk) continue;
+        const next = line + chunk;
+        if (line && context.measureText(next).width > maxWidth) {
+          lines.push(line);
+          line = chunk.trim();
+        } else line = next;
+      }
+      if (line) lines.push(line);
+      const fitted = [];
+      for (const item of lines) {
+        if (context.measureText(item).width <= maxWidth) fitted.push(item);
+        else fitted.push(...wrapChars(context, item, maxWidth));
+      }
+      return fitted.length ? fitted : [text];
+    }
+
+    function layoutText(context, text, maxWidth, size) {
+      let use = size;
+      let lines = [text];
+      while (use >= 28) {
+        context.font = "700 " + use + "px " + FONT;
+        lines = wrapText(context, text, maxWidth);
+        if (lines.length <= 2) break;
+        use -= 4;
+      }
+      return { lines: lines.slice(0, 3), size: use };
+    }
+
+    function frameRect(context, x, y, w, h, color, thickness) {
+      context.fillStyle = color;
+      context.fillRect(x, y, w, thickness);
+      context.fillRect(x, y + h - thickness, w, thickness);
+      context.fillRect(x, y, thickness, h);
+      context.fillRect(x + w - thickness, y, thickness, h);
+    }
+
+    function drawPixelLine(context, line, x, y, size) {
+      const small = Math.max(10, Math.round(size / 3));
+      const measure = document.createElement("canvas");
+      const probe = measure.getContext("2d");
+      probe.font = "700 " + small + "px " + FONT;
+      measure.width = Math.max(1, Math.ceil(probe.measureText(line).width) + small);
+      measure.height = small * 2;
+      const g = measure.getContext("2d");
+      g.font = "700 " + small + "px " + FONT;
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.lineJoin = "round";
+      if (meme.stroke) {
+        g.lineWidth = Math.max(2, Math.round(small * 0.22));
+        g.strokeStyle = inkFor(meme.color);
+        g.strokeText(line, measure.width / 2, measure.height / 2);
+      }
+      g.fillStyle = meme.color;
+      g.fillText(line, measure.width / 2, measure.height / 2);
+      context.imageSmoothingEnabled = false;
+      const dw = measure.width * 3;
+      const dh = measure.height * 3;
+      context.drawImage(measure, x - dw / 2, y - dh / 2, dw, dh);
+    }
+
+    function drawCaption(context, text, centerY) {
+      const trimmed = (text || "").trim();
+      if (!trimmed) return;
+      const maxWidth = Math.round(S() * 0.82);
+      const layout = layoutText(context, trimmed, maxWidth, Math.max(28, Math.round(meme.fontSize * (S() / 512))));
+      const lineHeight = Math.round(layout.size * 1.18);
+      const blockH = layout.lines.length * lineHeight + Math.round(layout.size * 0.36);
+      const top = Math.round(centerY - blockH / 2);
+      const left = Math.round(S() * 0.06);
+      const width = S() - left * 2;
+      context.fillStyle = "#120e0c";
+      context.fillRect(left, top, width, blockH);
+      frameRect(context, left, top, width, blockH, meme.color, 4);
+      layout.lines.forEach((line, index) => {
+        const y = top + Math.round(layout.size * 0.2) + lineHeight * index + lineHeight / 2;
+        if (meme.pixelText) {
+          drawPixelLine(context, line, S() / 2, y, layout.size);
+          return;
+        }
+        context.font = "700 " + layout.size + "px " + FONT;
+        context.textAlign = "center";
+        context.textBaseline = "middle";
+        context.lineJoin = "round";
+        if (meme.stroke) {
+          context.lineWidth = Math.max(8, Math.round(layout.size * 0.16));
+          context.strokeStyle = inkFor(meme.color);
+          context.strokeText(line, S() / 2, y);
+        }
+        context.fillStyle = meme.color;
+        context.fillText(line, S() / 2, y);
+      });
+    }
+
+    function renderMemeFrame(frame) {
+      syncMemeSize();
+      ensureBase();
+      const corner = baseCanvas.getContext("2d").getImageData(4, 4, 1, 1).data;
+      memeCtx.setTransform(1, 0, 0, 1, 0, 0);
+      memeCtx.fillStyle = "rgb(" + corner[0] + "," + corner[1] + "," + corner[2] + ")";
+      memeCtx.fillRect(0, 0, S(), S());
+      const amp = Math.max(2, Math.round(S() / 70));
+      const shake = [[0, 0], [1, -1], [-1, 1], [1, 1], [-1, -1], [1, 0], [0, 1], [-1, 0]];
+      const delta = meme.effect === "shake" ? shake[frame % shake.length] : [0, 0];
+      memeCtx.save();
+      memeCtx.translate(delta[0] * amp, delta[1] * amp);
+      memeCtx.drawImage(baseCanvas, 0, 0);
+      const blinkOff = meme.effect === "blink" && Math.floor(frame / 2) % 2 === 1;
+      if (!blinkOff) {
+        drawCaption(memeCtx, meme.top, Math.round(S() * 0.14));
+        drawCaption(memeCtx, meme.bottom, Math.round(S() * 0.86));
+      }
+      memeCtx.restore();
+      if (meme.crt || meme.effect === "scan") {
+        scanlines(memeCtx, S(), S(), meme.effect === "scan" ? frame : 0, 4, 1);
+      }
+    }
+
+    function startPreview() {
+      clearTimeout(previewTimer);
+      if ($("panelMeme").hidden || document.hidden) return;
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduce || meme.effect === "still") {
+        renderMemeFrame(0);
+        $("exportNote").textContent = meme.effect === "still"
+          ? "静止时导出 4 帧 GIF，看起来就是一张图。"
+          : "系统开了减少动态效果，预览停在第一帧，导出的 GIF 仍会动。";
+        return;
+      }
+      let frame = 0;
+      const tick = () => {
+        if (exporting || $("panelMeme").hidden) return;
+        renderMemeFrame(frame);
+        frame = (frame + 1) % 8;
+        previewTimer = setTimeout(tick, meme.speed * 10);
+      };
+      tick();
+      const labels = { blink: "文字在闪。", shake: "画面在抖。", scan: "扫描线在滚。" };
+      $("exportNote").textContent = (labels[meme.effect] || "") + " 导出的 GIF 和这个预览一致。";
+    }
+
+    function renderMeme() {
+      baseStamp = "";
+      startPreview();
+    }
+
+    function buildGifPalette() {
+      const level = (n) => Math.round((n * 255) / 5);
+      const palette = [];
+      for (let r = 0; r < 6; r++) {
+        for (let g = 0; g < 6; g++) {
+          for (let b = 0; b < 6; b++) palette.push((level(r) << 16) | (level(g) << 8) | level(b));
+        }
+      }
+      while (palette.length < 256) palette.push(0);
+      return palette;
+    }
+    const GIF_PALETTE = buildGifPalette();
+
+    function quantIndex(r, g, b) {
+      const q = (v) => Math.min(5, Math.max(0, Math.round((v / 255) * 5)));
+      return q(r) * 36 + q(g) * 6 + q(b);
+    }
+
+    function encodeGif(frames, delayCs) {
+      if (typeof GifWriter !== "function") throw new Error("GIF 组件没有加载");
+      const width = frames[0].width;
+      const height = frames[0].height;
+      const bytes = new Uint8Array(width * height * frames.length * 3 + 65536);
+      const writer = new GifWriter(bytes, width, height, { loop: 0, palette: GIF_PALETTE });
+      for (const frame of frames) {
+        const src = frame.data;
+        const indexed = new Uint8Array(width * height);
+        for (let i = 0, p = 0; i < src.length; i += 4, p++) indexed[p] = quantIndex(src[i], src[i + 1], src[i + 2]);
+        writer.addFrame(0, 0, width, height, indexed, { delay: delayCs, disposal: 1 });
+      }
+      const end = writer.end();
+      if (end > bytes.length || bytes[end - 1] !== 0x3b) throw new Error("GIF 合成失败");
+      return bytes.slice(0, end);
+    }
+
+    function showResult(blob, filename) {
+      if (lastUrl) URL.revokeObjectURL(lastUrl);
+      lastBlob = blob;
+      lastUrl = URL.createObjectURL(blob);
+      $("modalImg").src = lastUrl;
+      $("modalImg").alt = filename;
+      const link = $("modalLink");
+      link.href = lastUrl;
+      link.download = filename;
+      $("modalTitle").textContent = filename.endsWith(".gif") ? "动态 GIF 已做好" : "PNG 已做好";
+      const share = $("modalShare");
+      share.hidden = typeof navigator.share !== "function";
+      $("modal").hidden = false;
+    }
+
+    async function exportAvatar() {
+      if (!avatar.plan) renderAvatar();
+      const exportCanvas = document.createElement("canvas");
+      paintAvatar(exportCanvas, avatar.plan, 2);
+      const blob = await new Promise((resolve) => exportCanvas.toBlob(resolve, "image/png"));
+      if (!blob) { toast("PNG 没有导出成功"); return; }
+      showResult(blob, "bitgif-" + avatar.palette + ".png");
+    }
+
+    async function exportMemePng() {
+      clearTimeout(previewTimer);
+      renderMemeFrame(0);
+      const blob = await new Promise((resolve) => memeCanvas.toBlob(resolve, "image/png"));
+      startPreview();
+      if (!blob) { toast("PNG 没有导出成功"); return; }
+      showResult(blob, "bitgif-meme.png");
+    }
+
+    async function exportMemeGif() {
+      if (exporting) return;
+      exporting = true;
+      clearTimeout(previewTimer);
+      $("saveGif").disabled = true;
+      const count = meme.effect === "still" ? 4 : 8;
+      const delay = meme.effect === "still" ? 20 : meme.speed;
+      try {
+        const frames = [];
+        for (let i = 0; i < count; i++) {
+          renderMemeFrame(i);
+          frames.push(memeCtx.getImageData(0, 0, S(), S()));
+          $("exportNote").textContent = "正在合成 GIF " + (i + 1) + "/" + count;
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        }
+        const bytes = encodeGif(frames, delay);
+        const blob = new Blob([bytes], { type: "image/gif" });
+        $("exportNote").textContent = "GIF " + Math.max(1, Math.round(blob.size / 1024)) + " KB";
+        showResult(blob, "bitgif-meme.gif");
+      } catch (error) {
+        toast(error.message || "GIF 没有合成成功");
+      } finally {
+        exporting = false;
+        $("saveGif").disabled = false;
+        startPreview();
+      }
+    }
+
+    const CAPTION_RULES = [
+      [["周一", "星期一", "早八"], ["周一开战", "人在工位，魂在被窝"]],
+      [["周五", "周末", "放假"], ["周五解放", "快乐正在加载"]],
+      [["加班"], ["加班中", "月亮都下班了"]],
+      [["摸鱼", "划水"], ["摸鱼中", "屏幕亮着，人已离线"]],
+      [["老板"], ["雷达预警", "老板来了，假装很忙"]],
+      [["上班", "打工", "工作"], ["打工魂上线", "薪水不配这个班"]],
+      [["不想", "摆烂", "累"], ["电量不足", "除非发工资，否则勿扰"]],
+      [["猫", "喵"], ["猫猫附体", "今天也是一只猫"]],
+      [["狗", "汪"], ["狗狗模式", "谁叫我谁负责"]],
+      [["饿", "饭", "干饭"], ["干饭警报", "胃在疯狂输出"]],
+      [["睡", "失眠", "困"], ["睡眠欠费", "眼睛闭了，脑子没有"]],
+      [["哭", "难过", "崩"], ["情绪溢出", "今天先这样吧"]],
+      [["开心", "哈哈", "笑", "快乐"], ["快乐到账", "这波血赚"]],
+      [["生气", "怒", "烦"], ["火气值拉满", "别来烦我谢谢"]],
+      [["爱", "喜欢"], ["心动像素", "信号良好"]]
+    ];
+    const GENERIC = ["说得对，但我不听", "已读，然后装死", "这很合理，也很崩溃", "像素化之后就没那么疼", "今日份无语已送达", "建议重启一下人生", "笑着笑着就沉默了", "把心情压成 8-bit"];
+
+    function localCaption(text) {
+      const source = (text || "").trim() || "随便吐槽一下";
+      for (const [keys, pair] of CAPTION_RULES) {
+        if (keys.some((key) => source.includes(key))) return pair;
+      }
+      const chars = [...source];
+      const top = chars.length > 12 ? chars.slice(0, 11).join("") + "…" : source;
+      const index = chars.reduce((sum, ch) => sum + ch.codePointAt(0), 0) % GENERIC.length;
+      return [top, GENERIC[index]];
+    }
+
+    function guessPreset(text) {
+      const rules = [
+        [["猫", "喵"], "cat"], [["狗", "汪", "犬"], "dog"], [["摸鱼", "划水", "鱼"], "fish"],
+        [["周一", "星期一", "早八"], "monday"], [["周五", "周末", "放假"], "happy"],
+        [["生气", "愤怒", "火大", "怒"], "angry"], [["开心", "高兴", "哈哈", "快乐"], "happy"],
+        [["无语", "沉默", "尴尬", "汗"], "blank"], [["赛博", "霓虹"], "neon"],
+        [["加班", "上班", "打工", "工作", "老板", "班"], "work"]
+      ];
+      for (const [keys, id] of rules) if (keys.some((key) => text.includes(key))) return id;
+      return "blank";
+    }
+
+    function applyCaption(top, bottom) {
+      meme.top = top || "";
+      meme.bottom = bottom || "";
+      $("topText").value = meme.top;
+      $("bottomText").value = meme.bottom;
+      renderMeme();
+    }
+
+    async function requestAI(path, text) {
+      const response = await fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: (text || "").slice(0, 200) })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const detail = data.detail;
+        throw new Error(typeof detail === "string" ? detail : "请求没有成功");
+      }
+      return data;
+    }
+
+    async function withBusy(button, label, task) {
+      const old = button.textContent;
+      button.disabled = true;
+      button.textContent = label;
+      try { await task(); }
+      finally {
+        button.disabled = false;
+        button.textContent = old;
+      }
+    }
+
+    function updateSourceButtons() {
+      $("usePreset").setAttribute("aria-checked", meme.source === "preset" ? "true" : "false");
+      $("useMine").setAttribute("aria-checked", meme.source === "mine" ? "true" : "false");
+    }
+
+    function setPreset(id) {
+      if (!PAINT[id]) id = "blank";
+      meme.preset = id;
+      document.querySelectorAll(".preset").forEach((button) => {
+        button.setAttribute("aria-checked", button.dataset.id === id ? "true" : "false");
+      });
+      if (meme.source === "preset") renderMeme();
+    }
+
+    function syncPixelControls() {
+      const on = meme.pixelate;
+      $("memeBlock").disabled = !on;
+      $("memePalette").disabled = !on;
+    }
+
+    function showTab(name) {
+      const memeOn = name === "meme";
+      $("panelAvatar").hidden = memeOn;
+      $("panelMeme").hidden = !memeOn;
+      $("tabAvatar").setAttribute("aria-selected", memeOn ? "false" : "true");
+      $("tabMeme").setAttribute("aria-selected", memeOn ? "true" : "false");
+      if (memeOn) requestAnimationFrame(() => startPreview());
+      else {
+        clearTimeout(previewTimer);
+        requestAnimationFrame(renderAvatar);
+      }
+    }
+
+    function selectPalette(name) {
+      avatar.palette = name;
+      document.querySelectorAll("[data-palette]").forEach((button) => {
+        button.setAttribute("aria-checked", button.dataset.palette === name ? "true" : "false");
+      });
+      scheduleAvatar();
+    }
+
+    function selectEffect(name) {
+      meme.effect = name;
+      document.querySelectorAll("#effects button").forEach((button) => {
+        button.setAttribute("aria-checked", button.dataset.effect === name ? "true" : "false");
+      });
+      $("speedWrap").hidden = name === "still";
+      startPreview();
+    }
+
+    function selectColor(color) {
+      meme.color = color;
+      $("colorInput").value = color;
+      document.querySelectorAll(".chip").forEach((chip) => {
+        chip.setAttribute("aria-checked", chip.dataset.color === color ? "true" : "false");
+      });
+      startPreview();
+    }
+
+    async function useMemeFile(file) {
+      const image = await readPicture(file);
+      if (!image) return;
+      meme.image = image;
+      meme.imageToken += 1;
+      meme.source = "mine";
+      updateSourceButtons();
+      renderMeme();
+      toast("已换成你的图片");
+    }
+
+    function buildPresets() {
+      const grid = $("presetGrid");
+      PRESET_ORDER.forEach(([id, name]) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "preset";
+        button.dataset.id = id;
+        button.setAttribute("aria-checked", id === meme.preset ? "true" : "false");
+        const canvas = document.createElement("canvas");
+        canvas.width = 64;
+        canvas.height = 64;
+        drawPreset(canvas.getContext("2d"), id, 64);
+        const label = document.createElement("span");
+        label.textContent = name;
+        button.append(canvas, label);
+        button.addEventListener("click", () => {
+          meme.source = "preset";
+          updateSourceButtons();
+          setPreset(id);
+        });
+        grid.append(button);
+      });
+    }
+
+    function buildChips() {
+      const box = $("colorChips");
+      TEXT_COLORS.forEach((color) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "chip";
+        button.dataset.color = color;
+        button.style.background = color;
+        button.setAttribute("aria-label", "文字颜色 " + color);
+        button.setAttribute("aria-checked", color === meme.color ? "true" : "false");
+        button.addEventListener("click", () => selectColor(color));
+        box.append(button);
+      });
+    }
+
+    async function loadConfig() {
+      const el = $("aiStatus");
+      try {
+        const response = await fetch("/api/config");
+        const data = await response.json();
+        if (!data.text) el.textContent = "本地模式 · 不需要密钥";
+        else {
+          const who = data.provider === "gemini" ? "Gemini" : "兼容接口";
+          el.textContent = who + (data.image ? " · 文案和配图" : " · 仅文案");
+        }
+      } catch (error) {
+        el.textContent = "本地模式";
+      }
+    }
+
+    function bind() {
+      $("tabAvatar").addEventListener("click", () => showTab("avatar"));
+      $("tabMeme").addEventListener("click", () => showTab("meme"));
+      $("blockRange").addEventListener("input", () => {
+        avatar.block = Number($("blockRange").value);
+        $("blockVal").textContent = String(avatar.block);
+        scheduleAvatar();
+      });
+      document.querySelectorAll("[data-palette]").forEach((button) => {
+        button.addEventListener("click", () => selectPalette(button.dataset.palette));
+      });
+      $("crtToggle").addEventListener("change", () => { avatar.crt = $("crtToggle").checked; scheduleAvatar(); });
+      $("squareToggle").addEventListener("change", () => { avatar.square = $("squareToggle").checked; scheduleAvatar(); });
+      $("saveAvatar").addEventListener("click", () => exportAvatar().catch(() => toast("PNG 没有导出成功")));
+      $("resetSample").addEventListener("click", () => { useAvatar(makeSample(), true); toast("已恢复示例人像"); });
+      $("fileInput").addEventListener("change", () => {
+        const file = $("fileInput").files && $("fileInput").files[0];
+        $("fileInput").value = "";
+        if (!file) return;
+        readPicture(file).then((image) => { useAvatar(image, false); toast("照片已换上"); }).catch((error) => toast(error.message));
+      });
+      $("camBtn").addEventListener("click", () => $("camInput").click());
+      $("camInput").addEventListener("change", () => {
+        const file = $("camInput").files && $("camInput").files[0];
+        $("camInput").value = "";
+        if (!file) return;
+        readPicture(file).then((image) => { useAvatar(image, false); toast("照片已换上"); }).catch((error) => toast(error.message));
+      });
+      const zone = $("dropzone");
+      ["dragenter", "dragover"].forEach((name) => zone.addEventListener(name, (event) => {
+        event.preventDefault();
+        zone.classList.add("hot");
+      }));
+      ["dragleave", "drop"].forEach((name) => zone.addEventListener(name, (event) => {
+        event.preventDefault();
+        zone.classList.remove("hot");
+      }));
+      zone.addEventListener("drop", (event) => {
+        const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+        if (!file) return;
+        readPicture(file).then((image) => { useAvatar(image, false); toast("照片已换上"); }).catch((error) => toast(error.message));
+      });
+      window.addEventListener("dragover", (event) => event.preventDefault());
+      window.addEventListener("drop", (event) => event.preventDefault());
+
+      $("sentenceForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        withBusy($("aiCaption"), "想文案…", async () => {
+          const text = $("sentence").value.trim();
+          try {
+            const data = await requestAI("/api/ai/caption", text);
+            applyCaption(data.top, data.bottom);
+            $("aiNote").textContent = data.warning || "文案已填上。";
+          } catch (error) {
+            const pair = localCaption(text);
+            applyCaption(pair[0], pair[1]);
+            $("aiNote").textContent = "没连上服务器，已用本地神评。";
+          }
+        });
+      });
+      $("aiImage").addEventListener("click", () => {
+        withBusy($("aiImage"), "配图中…", async () => {
+          const text = $("sentence").value.trim();
+          try {
+            const data = await requestAI("/api/ai/image", text);
+            const url = data.image_data_url;
+            if (typeof url === "string" && /^data:image\/(png|jpeg|webp);base64,/.test(url)) {
+              meme.image = await loadImage(url);
+              meme.imageToken += 1;
+              meme.source = "mine";
+              updateSourceButtons();
+              renderMeme();
+              $("aiNote").textContent = "配图已放上。";
+              return;
+            }
+            if (meme.image && meme.source === "mine") {
+              $("aiNote").textContent = data.warning || "没有新配图，仍用你现在的图片。";
+              return;
+            }
+            meme.source = "preset";
+            updateSourceButtons();
+            setPreset(data.preset || guessPreset(text));
+            $("aiNote").textContent = data.warning || "已换上本地底图。";
+          } catch (error) {
+            if (!meme.image) meme.source = "preset";
+            updateSourceButtons();
+            setPreset(guessPreset(text));
+            $("aiNote").textContent = "没连上服务器，已用本地底图。";
+          }
+        });
+      });
+      $("usePreset").addEventListener("click", () => { meme.source = "preset"; updateSourceButtons(); renderMeme(); });
+      $("useMine").addEventListener("click", () => {
+        if (!meme.image) { $("memeFile").click(); return; }
+        meme.source = "mine";
+        updateSourceButtons();
+        renderMeme();
+      });
+      $("memeUpload").addEventListener("click", () => $("memeFile").click());
+      $("memeCam").addEventListener("click", () => $("memeCamInput").click());
+      $("memeFile").addEventListener("change", () => {
+        const file = $("memeFile").files && $("memeFile").files[0];
+        $("memeFile").value = "";
+        if (file) useMemeFile(file).catch((error) => toast(error.message));
+      });
+      $("memeCamInput").addEventListener("change", () => {
+        const file = $("memeCamInput").files && $("memeCamInput").files[0];
+        $("memeCamInput").value = "";
+        if (file) useMemeFile(file).catch((error) => toast(error.message));
+      });
+      $("memeBezel").addEventListener("dragover", (event) => event.preventDefault());
+      $("memeBezel").addEventListener("drop", (event) => {
+        event.preventDefault();
+        const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+        if (file) useMemeFile(file).catch((error) => toast(error.message));
+      });
+      $("topText").addEventListener("input", () => { meme.top = $("topText").value; startPreview(); });
+      $("bottomText").addEventListener("input", () => { meme.bottom = $("bottomText").value; startPreview(); });
+      $("fontSize").addEventListener("input", () => {
+        meme.fontSize = Number($("fontSize").value);
+        $("sizeVal").textContent = String(meme.fontSize);
+        startPreview();
+      });
+      $("colorInput").addEventListener("input", () => selectColor($("colorInput").value));
+      $("strokeToggle").addEventListener("change", () => { meme.stroke = $("strokeToggle").checked; startPreview(); });
+      $("pixelTextToggle").addEventListener("change", () => { meme.pixelText = $("pixelTextToggle").checked; startPreview(); });
+      document.querySelectorAll("#effects button").forEach((button) => {
+        button.addEventListener("click", () => selectEffect(button.dataset.effect));
+      });
+      $("speedRange").addEventListener("input", () => {
+        meme.speed = Number($("speedRange").value);
+        $("speedVal").textContent = String(meme.speed);
+        startPreview();
+      });
+      $("memePixel").addEventListener("change", () => { meme.pixelate = $("memePixel").checked; syncPixelControls(); renderMeme(); });
+      $("memeBlock").addEventListener("input", () => {
+        meme.block = Number($("memeBlock").value);
+        $("memeBlockVal").textContent = String(meme.block);
+        renderMeme();
+      });
+      $("memePalette").addEventListener("change", () => { meme.palette = $("memePalette").value; renderMeme(); });
+      $("memeCrt").addEventListener("change", () => { meme.crt = $("memeCrt").checked; startPreview(); });
+      $("savePng").addEventListener("click", () => exportMemePng().catch(() => toast("PNG 没有导出成功")));
+      $("saveGif").addEventListener("click", () => exportMemeGif());
+      $("modalClose").addEventListener("click", () => { $("modal").hidden = true; });
+      $("modal").addEventListener("click", (event) => { if (event.target === $("modal")) $("modal").hidden = true; });
+      $("modalShare").addEventListener("click", async () => {
+        if (!lastBlob || !navigator.share) return;
+        const name = $("modalLink").download || "bitgif.png";
+        const file = new File([lastBlob], name, { type: lastBlob.type || "image/png" });
+        try {
+          if (navigator.canShare && !navigator.canShare({ files: [file] })) throw new Error("skip");
+          await navigator.share({ files: [file], title: "BitGif" });
+        } catch (error) {
+          if (error && error.name === "AbortError") return;
+          toast("这个浏览器不能直接分享，请用保存按钮。");
+        }
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") $("modal").hidden = true;
+      });
+      let resizeTimer = 0;
+      window.addEventListener("resize", () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          renderAvatar();
+          if (!$("panelMeme").hidden) {
+            baseStamp = "";
+            startPreview();
+          }
+        }, 120);
+      });
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) clearTimeout(previewTimer);
+        else if (!$("panelMeme").hidden) startPreview();
+      });
+    }
+
+    buildPresets();
+    buildChips();
+    syncPixelControls();
+    bind();
+    useAvatar(makeSample(), true);
+    loadConfig();
+  </script>
+</body>
+</html>
